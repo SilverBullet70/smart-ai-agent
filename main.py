@@ -1,11 +1,14 @@
+import json
 import os
 import argparse
+from prompts import system_prompt
 from dotenv import load_dotenv
 from openai import OpenAI
+from call_function import available_functions, call_function
 
 load_dotenv()
 api_key = os.environ.get("OPENROUTER_API_KEY")
-    
+
 
 def main():
     print("Hello from smart-agent!")
@@ -25,13 +28,11 @@ def main():
 
     model = "openrouter/free"
     messages=[
-        {
-            "role": "user",
-            "content": args.user_prompt,
-        }
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": args.user_prompt},
     ]
 
-    res = client.chat.completions.create(model=model, messages=messages,)
+    res = client.chat.completions.create(model=model, messages=messages, tools=available_functions, temperature=0)
 
     if args.verbose :
         print(f"User prompt: {args.user_prompt}")
@@ -46,7 +47,18 @@ def main():
         else :
             raise RuntimeError("failed request, usage is None")
 
-    print(res.choices[0].message.content)
+    message = res.choices[0].message
+    if message.tool_calls is not None :
+        for tool_call in message.tool_calls:
+            function_args = json.loads(tool_call.function.arguments or "{}")
+            result_message = call_function(tool_call, args.verbose)
+            if result_message["content"] is None :
+                raise ValueError("Content is None")
+            if args.verbose : 
+                print(f"-> {result_message['content']}")
+            # print(f"Calling function: {tool_call.function.name}({function_args})")
+    else :
+        print(message.content)
 
 
 if __name__ == "__main__":
