@@ -1,5 +1,3 @@
-# calculator/tests.py
-
 import unittest
 from pkg.calculator import Calculator
 
@@ -31,6 +29,11 @@ class TestCalculator(unittest.TestCase):
     def test_complex_expression(self) -> None:
         result = self.calculator.evaluate("2 * 3 - 8 / 2 + 5")
         self.assertEqual(result, 7)
+
+    def test_precedence_addition_multiplication(self) -> None:
+        # 3 + 7 * 2 = 3 + 14 = 17 (not 20)
+        result = self.calculator.evaluate("3 + 7 * 2")
+        self.assertEqual(result, 17)
 
     def test_empty_expression(self) -> None:
         result = self.calculator.evaluate("")
